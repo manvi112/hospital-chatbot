@@ -150,13 +150,13 @@ const booking = [
 ]
 
 
-const searchDoctors = (specialty) => {
+const searchDoctors = ({ specialty }) => {
   const docs = doctors.filter(doc =>
     doc.specialty === specialty)
   return docs
 }
 
-const getAvailableSlots = (doctorId) => {
+const getAvailableSlots = ({ doctorId }) => {
   const docs = slots.filter(slot => slot.doctorId === doctorId)
 
   if (!docs[0])

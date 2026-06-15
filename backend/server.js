@@ -14,27 +14,27 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY
 });
 
-
+let chatHistory = []
 
 app.post('/api/chat', async (req, res) => {
   try {
     const { message } = req.body
 
+    chatHistory.push({ role: "user", content: message })
+
     const messages = [
       {
         role: "system",
-        content: "You are a helpful doctor appointment booking assistant."
+        content: "You are a doctor appointment booking assistant. Only call tools when the user explicitly asks you to perform an action. For questions about past bookings or conversation history, answer from the conversation context without calling any tools."
       },
-      {
-        role: "user",
-        content: message,
-      },]
+      ...chatHistory
+    ]
 
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: messages,
       tools: tools,
-      tool_choice: "auto",
+      tool_choice: "required",
     })
 
     const responseMessage = response.choices[0].message;
@@ -70,10 +70,15 @@ app.post('/api/chat', async (req, res) => {
 
       const secondResponse = await groq.chat.completions.create({
         model: "llama-3.3-70b-versatile",
-        messages: messages,
+        messages: messages
       });
+
+      chatHistory.push({ role: "assistant", content: secondResponse.choices[0].message.content })
+
       return res.json({ success: true, response: secondResponse.choices[0].message.content })
     }
+
+    chatHistory.push({ role: "assistant", content: responseMessage.content })
 
     res.json({ success: true, response: responseMessage.content })
 
